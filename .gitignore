@@ -1,0 +1,36 @@
+# ---- Build output (host / WSL) ----
+obj/
+*.o
+*.d
+*.a
+*.elf
+*.bin
+*.map
+st_emnist_cnn/run_nn
+facedetect_front/run_nn
+
+# ---- OS junk ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Vivado / Vitis (for when board work starts) ----
+*.jou
+*.log
+*.str
+*.wdb
+*.pb
+.Xil/
+vivado*.backup.jou
+vivado*.backup.log
+*.cache/
+*.hw/
+*.ip_user_files/
+*.sim/
+*.runs/
+*.gen/
+*.srcs/sources_1/bd/*/ip/
+.metadata/
+*/Debug/
+*/Release/
+*/_ide/

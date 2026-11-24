@@ -1,0 +1,9 @@
+{
+  "name": "flatbuffers",
+  "type": "archive",
+  "url": "https://github.com/google/flatbuffers/archive/refs/tags/v25.9.23.zip",
+  "md5": "023eca1e211d64007124420cd6be29c7",
+  "git_repo": null,
+  "git_commit": null,
+  "patch_md5": "ffa406e5cd33425be6ae72cb2849a643"
+}

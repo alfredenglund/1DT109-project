@@ -1,0 +1,212 @@
+# Copyright 2021 The TensorFlow Authors. All Rights Reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+# ==============================================================================
+#
+# TFLM Bazel configuration file.
+
+# The semver-format version label embedded in build outputs when and where
+# stamping is used. Note TFLM does not currently publish semver-versioned
+# releases; however, this value is used where a version label is required, such
+# as in the Python distribution package.
+build --embed_label=0
+
+# Get stamp values from a script's output
+build --workspace_status_command=./tools/workspace_status.sh
+
+# Automatically enable the config matching the host OS
+common --enable_platform_specific_config
+build --features=system_include_paths
+
+# Use the following C++ standard
+build:linux --cxxopt=-std=c++17
+build:macos --cxxopt=-std=c++17
+build:windows --cxxopt=/std:c++17
+
+# Optimization for Windows
+build:windows --incompatible_strict_action_env
+build:windows --features=compiler_param_file
+build:windows --enable_runfiles
+
+# Common options for CI
+build:_ci_base --curses=no
+build:_ci_base --color=no
+build:_ci_base --noshow_progress
+build:_ci_base --noshow_loading_progress
+build:_ci_base --show_timestamps
+build:_ci_base --terminal_columns=0
+build:_ci_base --verbose_failures
+build:_ci_base --test_output=errors
+build:_ci_base --keep_going
+
+build:ci --config=_ci_base
+build:ci --action_env=CC=clang
+build:ci --action_env=CXX=clang++
+build:ci --repo_env=CC=clang
+build:ci --repo_env=CXX=clang++
+build:ci --features=layering_check
+build:ci --process_headers_in_dependencies
+
+# Windows CI options
+build:windows_ci --config=_ci_base
+build:windows_ci --config=windows
+build:windows_ci --jobs=10
+build:windows_ci --show_progress
+build:windows_ci --show_progress_rate_limit=60
+build:windows_ci --workspace_status_command="cmd /c exit 0"
+build:windows_ci --announce_rc
+build:windows_ci --build_tests_only
+build:windows_ci --build_python_zip=false
+
+# Common options for sanitizers
+build:_sanitizer_base --action_env=CC=clang
+build:_sanitizer_base --action_env=CXX=clang++
+build:_sanitizer_base --repo_env=CC=clang
+build:_sanitizer_base --repo_env=CXX=clang++
+build:_sanitizer_base --strip=never
+build:_sanitizer_base --copt=-g
+build:_sanitizer_base --copt=-O3
+build:_sanitizer_base --copt=-fno-omit-frame-pointer
+
+# When building with the address sanitizer
+# E.g., bazel build --config asan
+build:asan --config=_sanitizer_base
+build:asan --copt=-fsanitize=address
+build:asan --copt=-DADDRESS_SANITIZER
+build:asan --linkopt=-fsanitize=address
+
+# When building with the memory sanitizer
+# E.g., bazel build --config msan
+build:msan --config=_sanitizer_base
+build:msan --copt=-fsanitize=memory
+build:msan --copt=-DMEMORY_SANITIZER
+build:msan --linkopt=-fsanitize=memory
+
+# When building with the undefined behavior sanitizer
+# E.g., bazel build --config ubsan
+build:ubsan --config=_sanitizer_base
+build:ubsan --copt=-fsanitize=undefined
+build:ubsan --linkopt=-fsanitize=undefined
+build:ubsan --linkopt=-lubsan
+
+# Suppress warnings from external repositories
+build --output_filter=^//
+test --output_filter=^//
+
+# Embedded Cortex-M configurations
+build:cortex-m0 --platforms=//tensorflow/lite/micro/tools/toolchains/arm:m0_platform
+test:cortex-m0 --run_under="qemu-arm -cpu cortex-m0"
+
+build:cortex-m4 --platforms=//tensorflow/lite/micro/tools/toolchains/arm:m4_platform
+test:cortex-m4 --run_under="qemu-arm -cpu cortex-m4"
+
+build:_cmsis_nn_base --//tensorflow/lite/micro/kernels:optimized_kernels=cmsis_nn
+build:_cmsis_nn_base --//tensorflow/lite/micro/kernels:cmsis_nn_dep=@cmsis_nn//:cmsis_nn
+build:_cmsis_nn_base --copt=-DCMSIS_NN
+
+build:cortex-m4-cmsis-nn --config=cortex-m4
+build:cortex-m4-cmsis-nn --config=_cmsis_nn_base
+
+build:cortex-m55 --platforms=//tensorflow/lite/micro/tools/toolchains/arm:m55_platform
+test:cortex-m55 --run_under="qemu-arm -cpu cortex-m55"
+
+build:cortex-m55-cmsis-nn --config=cortex-m55
+build:cortex-m55-cmsis-nn --config=_cmsis_nn_base
+
+# Corstone-300 + Ethos-U55 FVP configurations
+build:_corstone300_base --features=-qemu_semihosting
+build:_corstone300_base --copt=-DARMCM55
+build:_corstone300_base --copt=-DETHOS_U
+build:_corstone300_base --test_env=PATH
+build:_corstone300_base --//tensorflow/lite/micro:bsp=//tensorflow/lite/micro/tools/toolchains/arm/corstonefvp:corstone_bsp
+build:_corstone300_base --//tensorflow/lite/micro/kernels:optimized_kernels=cmsis_nn_ethos_u
+build:_corstone300_base --//tensorflow/lite/micro/kernels:cmsis_nn_dep=@cmsis_nn//:cmsis_nn
+build:_corstone300_base --//tensorflow/lite/micro/kernels:ethos_u_dep=@ethos_u_core_driver//:ethos_u_core_driver
+
+build:corstone-300-ethos-u --config=cortex-m55
+build:corstone-300-ethos-u --config=_corstone300_base
+test:corstone-300-ethos-u --run_under="FVP_Corstone_SSE-300_Ethos-U55 -C cpu0.CFGDTCMSZ=15 -C cpu0.CFGITCMSZ=15 -C ethosu.num_macs=256 -C mps3_board.visualisation.disable-visualisation=1 -C mps3_board.telnetterminal0.start_telnet=0 -C mps3_board.uart0.out_file=- -C mps3_board.uart0.unbuffered_output=1 -C mps3_board.uart0.shutdown_on_eot=1 --stat"
+
+# Embedded RISC-V configurations
+build:riscv32 --platforms=//tensorflow/lite/micro/tools/toolchains/riscv:riscv32_platform
+test:riscv32 --run_under="qemu-riscv32 -cpu rv32"
+
+# Embedded Qualcomm Hexagon configurations
+build:_hexagon_base --action_env=HEXAGON_SDK_ROOT
+build:_hexagon_base --action_env=HEXAGON_ROOT
+build:_hexagon_base --action_env=HEXAGON_TOOL_VER
+build:_hexagon_base --action_env=HEXAGON_CPU_VER
+build:_hexagon_base --action_env=HEXAGON_TFLM_CORE
+build:_hexagon_base --action_env=PATH
+build:_hexagon_base --test_env=PATH
+build:_hexagon_base --sandbox_add_mount_pair=/root/Qualcomm
+
+build:hexagon --config=_hexagon_base
+build:hexagon --platforms=//tensorflow/lite/micro/tools/toolchains/hexagon:hexagon_platform
+build:hexagon --//tensorflow/lite/micro/kernels:optimized_kernels=hexagon
+test:hexagon --run_under="hexagon-sim --simulated_returnval"
+
+build:hexagon-opt --config=hexagon
+
+# Embedded Xtensa configurations
+build:_xtensa_base --action_env=LM_LICENSE_FILE
+build:_xtensa_base --action_env=PATH
+build:_xtensa_base --test_env=LM_LICENSE_FILE
+build:_xtensa_base --test_env=PATH
+
+build:xtensa-fusion-f1 --config=_xtensa_base
+build:xtensa-fusion-f1 --platforms=//tensorflow/lite/micro/tools/toolchains/xtensa:fusion_f1_platform
+test:xtensa-fusion-f1 --run_under="xt-run --turbo --xtensa-core=P29A_FusionF1 --exit_with_target_code"
+
+build:xtensa-hifi3z --config=_xtensa_base
+build:xtensa-hifi3z --platforms=//tensorflow/lite/micro/tools/toolchains/xtensa:hifi3z_platform
+test:xtensa-hifi3z --run_under="xt-run --turbo --xtensa-core=P29A_HiFi3z --exit_with_target_code"
+
+build:xtensa-hifi5 --config=_xtensa_base
+build:xtensa-hifi5 --platforms=//tensorflow/lite/micro/tools/toolchains/xtensa:hifi5_platform
+test:xtensa-hifi5 --run_under="xt-run --turbo --xtensa-core=PRD_H5_RDO_07_01_2022 --exit_with_target_code"
+
+build:xtensa-vision-p6 --config=_xtensa_base
+build:xtensa-vision-p6 --platforms=//tensorflow/lite/micro/tools/toolchains/xtensa:vision_p6_platform
+test:xtensa-vision-p6 --run_under="xt-run --turbo --xtensa-core=P29A_VP6 --exit_with_target_code"
+
+# Xtensa NNLib optimized configurations
+build:_xtensa_nnlib_base --copt=-DXTENSA=1
+
+build:xtensa-fusion-f1-nnlib --config=xtensa-fusion-f1
+build:xtensa-fusion-f1-nnlib --config=_xtensa_nnlib_base
+build:xtensa-fusion-f1-nnlib --//tensorflow/lite/micro/kernels:optimized_kernels=xtensa_fusion_f1
+build:xtensa-fusion-f1-nnlib --//tensorflow/lite/micro/kernels:xtensa_nnlib_hifi4_dep=@nnlib_hifi4//:nnlib_hifi4
+build:xtensa-fusion-f1-nnlib --copt=-DHIFI4=1
+
+build:xtensa-hifi3z-nnlib --config=xtensa-hifi3z
+build:xtensa-hifi3z-nnlib --config=_xtensa_nnlib_base
+build:xtensa-hifi3z-nnlib --//tensorflow/lite/micro/kernels:optimized_kernels=xtensa_hifi_3z
+build:xtensa-hifi3z-nnlib --//tensorflow/lite/micro/kernels:xtensa_nnlib_hifi4_dep=@nnlib_hifi4//:nnlib_hifi4
+build:xtensa-hifi3z-nnlib --copt=-DHIFI4=1
+
+build:xtensa-hifi5-nnlib --config=xtensa-hifi5
+build:xtensa-hifi5-nnlib --config=_xtensa_nnlib_base
+build:xtensa-hifi5-nnlib --//tensorflow/lite/micro/kernels:optimized_kernels=xtensa_hifi_5
+build:xtensa-hifi5-nnlib --//tensorflow/lite/micro/kernels:xtensa_nnlib_hifi5_dep=@nnlib_hifi5//:nnlib_hifi5
+build:xtensa-hifi5-nnlib --copt=-DHIFI5=1
+
+build:xtensa-vision-p6-nnlib --config=xtensa-vision-p6
+build:xtensa-vision-p6-nnlib --config=_xtensa_nnlib_base
+build:xtensa-vision-p6-nnlib --//tensorflow/lite/micro/kernels:optimized_kernels=xtensa_vision_p6
+build:xtensa-vision-p6-nnlib --//tensorflow/lite/micro/kernels:xtensa_vision_p6_dep=@xi_tflmlib_vision_p6//:xi_tflmlib_vision_p6
+build:xtensa-vision-p6-nnlib --copt=-DVISION_P6=1
+
+# Hooks for defining local configuration
+try-import ../bazelrc.local
+try-import bazelrc.local

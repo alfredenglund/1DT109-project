@@ -1,0 +1,75 @@
+TFLMDIR = ../tflite-micro/
+FLATBUFFERDIR = $(TFLMDIR)/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include
+
+IDIR = .
+ODIR = obj
+
+# Source file folders
+TFLM_IDIR += $(TFLMDIR)/tensorflow/lite/micro
+TFLM_IDIR += $(TFLMDIR)/tensorflow/lite/micro/arena_allocator
+TFLM_IDIR += $(TFLMDIR)/tensorflow/lite/micro/c
+TFLM_IDIR += $(TFLMDIR)/tensorflow/lite/micro/memory_planner
+TFLM_IDIR += $(TFLMDIR)/tensorflow/lite/micro/schema
+TFLM_IDIR += $(TFLMDIR)/tensorflow/lite/micro/kernels/internal
+TFLM_IDIR += $(TFLMDIR)/tensorflow/lite/micro/kernels/internal/reference
+#TFLM_IDIR += $(TFLMDIR)/tensorflow/lite/micro/kernels/internal/reference/integer_ops # Removed for CMSIS-NN
+#TFLM_IDIR += $(TFLMDIR)/tensorflow/lite/micro/kernels # Removed for CMSIS-NN
+TFLM_ODIR = obj/tflm
+
+# Add basic sources
+TFLM_SOURCES := $(shell find $(TFLM_IDIR) ! -name '*_test.cc' ! -name '*_test_common.cc' -name '*.cc' -maxdepth 1)
+
+# We don't use CMSIS-NN. Just add all TFLM sources
+TFLM_REF_KERNELS_IDIR += $(TFLMDIR)/tensorflow/lite/micro/kernels/internal/reference/integer_ops
+TFLM_REF_KERNELS_IDIR += $(TFLMDIR)/tensorflow/lite/micro/kernels
+TFLM_REF_KERNELS := $(shell find $(TFLM_REF_KERNELS_IDIR) ! -name '*_test.cc' ! -name '*_test_common.cc' -name '*.cc' -maxdepth 1)
+TFLM_SOURCES += $(TFLM_REF_KERNELS)
+TFLM_IDIR += $(TFLM_REF_KERNELS_IDIR) # For deps
+
+CXX = g++
+CXXINC = -I$(IDIR) -I$(TFLMDIR) -I$(FLATBUFFERDIR)
+CXXFLAGS = -O0 -g
+CXXFLAGS += -std=c++17
+CXXFLAGS += -fno-rtti -fno-exceptions -fno-threadsafe-statics
+#CXXFLAGS += -Wnon-virtual-dtor -Werror
+CXXFLAGS += -fno-unwind-tables -ffunction-sections -fdata-sections -fmessage-length=0
+CXXFLAGS += -DTF_LITE_STATIC_MEMORY -DTF_LITE_DISABLE_X86_NEON
+#CXXFLAGS += -Wsign-compare -Wdouble-promotion -Wunused-variable -Wunused-function -Wswitch -Wvla -Wall -Wextra -Wmissing-field-initializers -Wstrict-aliasing -Wno-unused-parameter
+CXXFLAGS += -DTF_LITE_USE_CTIME
+
+_DEPS := $(shell find $(IDIR) -name '*.h' -o -name '*.hh' -o -name '*.hpp' -maxdepth 1)
+DEPS = $(patsubst %, $(IDIR)/%, $(_DEPS))
+
+TFLM_DEPS := $(shell find $(TFLM_IDIR) -name '*.h' -maxdepth 1)
+
+INPUT_DEPS := $(shell find ./inputs -name '*.h' -maxdepth 1)
+
+
+_OBJ = $(TARGET_NAME).o
+OBJ = $(patsubst %, $(ODIR)/%, $(_OBJ))
+
+_TFLM_OBJ := $(TFLM_SOURCES:%.cc=%.o)
+TFLM_OBJ := $(patsubst $(TFLMDIR)/%, $(TFLM_ODIR)/%, $(_TFLM_OBJ))
+
+$(ODIR)/%.o: %.cc $(DEPS) $(INPUT_DEPS)
+	@mkdir -p $(@D)
+	$(CXX) -c -o $@ $< $(CXXINC) $(CXXFLAGS)
+
+$(TFLM_ODIR)/%.o: $(TFLM_SOURCES) $(TFLM_DEPS)
+	@mkdir -p $(@D)
+	$(CXX) -c -o $@ $(TFLMDIR)/$*.cc $(CXXINC) $(CXXFLAGS)
+
+$(CMSIS_NN_ODIR)/%.o: $(CMSIS_NN_SOURCES) $(CMSIS_NN_DEPS)
+	@mkdir -p $(@D)
+	$(GCC) -c -o $@ $(CMSIS_NN_DIR)/$*.c -I$(CMSIS_NN_DIR)/Include $(CFLAGS) 
+
+$(TARGET_NAME): $(OBJ) $(TFLM_OBJ) $(CMSIS_NN_OBJ)
+	$(CXX) $^ -o $@ $(CXXINC) $(CXXFLAGS)
+
+.PHONY: clean
+
+clean:
+	rm -f $(ODIR)/*.o
+	rm -rf $(TFLM_ODIR)
+	rm -rf $(ODIR)
+	rm $(TARGET_NAME)
