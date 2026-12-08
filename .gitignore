@@ -1,28 +1,33 @@
-# ---- Build output (host / WSL) ----
+# =====================================================================
+#  Host build output (WSL / g++)
+# =====================================================================
 obj/
 *.o
 *.d
 *.a
+*.so
 *.elf
-*.bin
 *.map
+run_nn
 st_emnist_cnn/run_nn
 facedetect_front/run_nn
 
-# ---- OS junk ----
+# =====================================================================
+#  OS / editor junk
+# =====================================================================
 .DS_Store
+__MACOSX/
 Thumbs.db
 desktop.ini
+__pycache__/
+*.pyc
+*~
+*.swp
 
-# ---- Vivado / Vitis (for when board work starts) ----
-*.jou
-*.log
-*.str
-*.wdb
-*.pb
-.Xil/
-vivado*.backup.jou
-vivado*.backup.log
+# =====================================================================
+#  Vivado - generated project trees
+#  (sources + .tcl are tracked; everything Vivado regenerates is not)
+# =====================================================================
 *.cache/
 *.hw/
 *.ip_user_files/
@@ -30,7 +35,58 @@ vivado*.backup.log
 *.runs/
 *.gen/
 *.srcs/sources_1/bd/*/ip/
+*.xpr
+.Xil/
+NA/
+hd_visual/
+.jobs/
+
+# Vivado logs / journals / scratch
+*.jou
+*.log
+*.str
+*.wdb
+*.wcfg
+*.pb
+*.rpx
+*.vdi
+*.vds
+vivado*.backup.jou
+vivado*.backup.log
+webtalk*.jou
+webtalk*.log
+webtalk*.backup.jou
+webtalk*.backup.log
+dfx_runtime.txt
+tight_setup_hold_pins.txt
+.vivado.begin.rst
+.vivado.end.rst
+
+# Reports and checkpoints (large, regenerable)
+*.rpt
+*.dcp
+
+# =====================================================================
+#  Hardware handoff / bitstreams (regenerate from the project)
+# =====================================================================
+*.xsa
+*.hdf
+*.bit
+*.bin
+*.ltx
+*.mcs
+*.prm
+
+# =====================================================================
+#  Vitis / Vitis Classic / SDK workspace
+# =====================================================================
 .metadata/
+*/_ide/
 */Debug/
 */Release/
-*/_ide/
+*/_vimage/
+vitis-workspace/
+.sdk/
+*.build_ui_cache
+system.mss
+RemoteSystemsTempFiles/
